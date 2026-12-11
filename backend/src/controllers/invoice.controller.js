@@ -439,50 +439,64 @@ const updateInvoice = asyncHandler(async (req, res) => {
         data.dueDate.getTime() !== invoice.dueDate.getTime();
 
     // 7. Update invoice and create timeline event together
-    const updatedInvoice = await prisma.$transaction(async (tx) => {
-        const result = await tx.invoice.updateMany({
-            where: {
-                id: invoiceId,
-                status: invoice.status
-            },
-            data: {
-                ...data,
-                ...(dueDateChanged && {
-                    alertDismissedForDueDate: null
-                })
-            }
-        });
 
-        // Protect against invoice status changing during the update
-        if (result.count !== 1) {
+    let updatedInvoice;
+
+    try {
+        updatedInvoice = await prisma.$transaction(async (tx) => {
+            const result = await tx.invoice.updateMany({
+                where: {
+                    id: invoiceId,
+                    status: invoice.status
+                },
+                data: {
+                    ...data,
+                    ...(dueDateChanged && {
+                        alertDismissedForDueDate: null
+                    })
+                }
+            });
+
+            if (result.count !== 1) {
+                throw new ApiError(
+                    409,
+                    "Invoice status changed. Please try again."
+                );
+            }
+
+            const updated = await tx.invoice.findUnique({
+                where: { id: invoiceId }
+            });
+
+            await tx.invoiceEvent.create({
+                data: {
+                    invoiceId,
+                    type: dueDateChanged
+                        ? "DUE_DATE_CHANGED"
+                        : "EDITED",
+                    actorId: req.user.id,
+                    note: dueDateChanged
+                        ? "Invoice due date changed."
+                        : "Invoice details edited.",
+                    data: {
+                        changedFields: Object.keys(data)
+                    }
+                }
+            });
+
+            return updated;
+        });
+    } catch (error) {
+        if (error.code === "P2002") {
             throw new ApiError(
                 409,
-                "Invoice status changed. Please try again."
+                "An invoice already exists for this billing period."
             );
         }
 
-        const updated = await tx.invoice.findUnique({
-            where: { id: invoiceId }
-        });
+        throw error;
+    }
 
-        await tx.invoiceEvent.create({
-            data: {
-                invoiceId,
-                type: dueDateChanged
-                    ? "DUE_DATE_CHANGED"
-                    : "EDITED",
-                actorId: req.user.id,
-                note: dueDateChanged
-                    ? "Invoice due date changed."
-                    : "Invoice details edited.",
-                data: {
-                    changedFields: Object.keys(data)
-                }
-            }
-        });
-
-        return updated;
-    });
 
     return res.status(200).json(
         new ApiResponse(
@@ -543,7 +557,6 @@ const issueInvoice = asyncHandler(async (req, res) => {
         new ApiResponse(200, updatedInvoice, "Invoice issued successfully.")
     );
 });
-
 
 const voidInvoice = asyncHandler(async (req, res) => {
     if (req.user.role !== "BILLING_ADMIN") {
@@ -606,7 +619,6 @@ const voidInvoice = asyncHandler(async (req, res) => {
     );
 });
 
-
 const createCreditNote = asyncHandler(async (req, res) => {
     if (req.user.role !== "BILLING_ADMIN") {
         throw new ApiError(403, "Only billing admins can create credit notes.");
@@ -632,6 +644,21 @@ const createCreditNote = asyncHandler(async (req, res) => {
 
     if (invoice.status !== "PAID") {
         throw new ApiError(400, "Credit notes can only be created for Paid invoices.");
+    }
+
+    const existingCredits = await prisma.creditNote.aggregate({
+        where: { invoiceId: invoice.id },
+        _sum: { amount: true }
+    });
+
+    const totalCredits =
+        Number(existingCredits._sum.amount || 0) + Number(amount);
+
+    if (totalCredits > Number(invoice.amount)) {
+        throw new ApiError(
+            400,
+            "Total credit notes cannot exceed the invoice amount."
+        );
     }
 
     const creditNote = await prisma.$transaction(async (tx) => {
@@ -665,7 +692,6 @@ const createCreditNote = asyncHandler(async (req, res) => {
     );
 });
 
-
 const addInvoiceNote = asyncHandler(async (req, res) => {
     const { note } = req.body;
 
@@ -691,7 +717,6 @@ const addInvoiceNote = asyncHandler(async (req, res) => {
         new ApiResponse(201, event, "Invoice note added successfully.")
     );
 });
-
 
 const getInvoiceEvents = asyncHandler(async (req, res) => {
     const { invoiceId } = req.params;
@@ -849,7 +874,6 @@ const getSubscriptionInvoices = asyncHandler(async (req, res) => {
     );
 });
 
-
 const bulkGenerateInvoices = asyncHandler(async (req, res) => {
     if (req.user.role !== "BILLING_ADMIN") {
         throw new ApiError(403, "Only billing admins can generate invoices in bulk.");
@@ -951,7 +975,6 @@ const bulkGenerateInvoices = asyncHandler(async (req, res) => {
     );
 });
 
-
 const exportReceivables = asyncHandler(async (req, res) => {
     const where = {
         status: "ISSUED",
@@ -1010,7 +1033,6 @@ const exportReceivables = asyncHandler(async (req, res) => {
 
     return res.status(200).send(csv);
 });
-
 
 const payInvoice = asyncHandler(async (req, res) => {
     // Only Billing Admin can mark invoices as Paid
