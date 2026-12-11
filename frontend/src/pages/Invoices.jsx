@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import {
-    Search, Plus, Download, RefreshCw, FileText,
+    Search, Download, RefreshCw, FileText,
     ChevronLeft, ChevronRight, CalendarDays
 } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import {
 import InvoiceForm from "@/components/InvoiceForm";
 import InvoiceActions from "@/components/InvoiceActions";
 import InvoiceDetails from "@/components/InvoiceDetails";
+import BulkInvoiceGenerator from "@/components/BulkInvoiceGenerator";
 
 const statusStyles = {
     DRAFT: "bg-slate-500/10 text-slate-300 border-slate-500/20",
@@ -173,15 +174,18 @@ export default function Invoices() {
                             <Download size={16} className="mr-2" />
                             Export CSV
                         </Button>
-
-                        <Button
-                            onClick={openCreate}
-                            className="bg-purple-600 font-medium transition hover:bg-purple-700"
-                        >
-                            <Plus size={17} className="mr-2" />
-                            Create Invoice
-                        </Button>
                     </div>
+                </div>
+
+                <div className="flex flex-wrap gap-3">
+                    <BulkInvoiceGenerator
+                        isAdmin={user?.role === "BILLING_ADMIN"}
+                        onGenerated={fetchInvoices}
+                    />
+
+                    <Button onClick={() => setFormOpen(true)}>
+                        Create Invoice
+                    </Button>
                 </div>
 
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
