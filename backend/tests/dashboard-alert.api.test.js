@@ -305,6 +305,7 @@ describe("PATCH /api/v1/alerts/:invoiceId/dismiss", () => {
         id: invoice.id,
         status: "ISSUED",
         dueDate: invoice.dueDate,
+        alertDismissedForDueDate: null,
       },
       data: { alertDismissedForDueDate: invoice.dueDate },
     });

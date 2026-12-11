@@ -1,4 +1,3 @@
-
 import prisma from "../db/prisma.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
 import { ApiError } from "../utils/ApiError.js";
@@ -67,6 +66,13 @@ const getOverdueAlerts = asyncHandler(async (req, res) => {
 const dismissOverdueAlert = asyncHandler(async (req, res) => {
     const { invoiceId } = req.params;
 
+    if (req.user.role !== "BILLING_ADMIN") {
+        throw new ApiError(
+            403,
+            "Only billing admins can dismiss overdue alerts."
+        );
+    }
+
     const invoice = await prisma.invoice.findUnique({
         where: { id: invoiceId }
     });
@@ -95,7 +101,7 @@ const dismissOverdueAlert = asyncHandler(async (req, res) => {
     if (
         invoice.alertDismissedForDueDate &&
         invoice.alertDismissedForDueDate.getTime() ===
-            invoice.dueDate.getTime()
+        invoice.dueDate.getTime()
     ) {
         throw new ApiError(400, "This alert is already dismissed.");
     }
@@ -105,7 +111,8 @@ const dismissOverdueAlert = asyncHandler(async (req, res) => {
             where: {
                 id: invoiceId,
                 status: "ISSUED",
-                dueDate: invoice.dueDate
+                dueDate: invoice.dueDate,
+                alertDismissedForDueDate: null
             },
             data: {
                 alertDismissedForDueDate: invoice.dueDate

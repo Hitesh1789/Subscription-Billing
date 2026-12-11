@@ -74,7 +74,7 @@ const getSubscriptions = asyncHandler(async (req, res) => {
 
 
     const where = {
-        archivedAt: includeArchived ? { not: null } : null,
+        ...(includeArchived ? {} : { archivedAt: null }),
         ...(req.user.role !== "BILLING_ADMIN" && {
             OR: [
                 { ownerId: req.user.id },
@@ -117,8 +117,18 @@ const getSubscriptions = asyncHandler(async (req, res) => {
     );
 });
 
+
 const updateSubscription = asyncHandler(async (req, res) => {
     const { subscriptionId } = req.params;
+
+    // 1. Validate request body
+    if (
+        !req.body ||
+        typeof req.body !== "object" ||
+        Array.isArray(req.body)
+    ) {
+        throw new ApiError(400, "Invalid request body.");
+    }
 
     const {
         customerName,
@@ -129,6 +139,7 @@ const updateSubscription = asyncHandler(async (req, res) => {
         startDate
     } = req.body;
 
+    // 2. Find subscription
     const subscription = await prisma.subscription.findUnique({
         where: { id: subscriptionId }
     });
@@ -137,7 +148,7 @@ const updateSubscription = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Subscription not found.");
     }
 
-    // Check permission
+    // 3. Check permission
     const isAdmin = req.user.role === "BILLING_ADMIN";
     const isOwner = subscription.ownerId === req.user.id;
 
@@ -154,20 +165,110 @@ const updateSubscription = asyncHandler(async (req, res) => {
         throw new ApiError(403, "You cannot edit this subscription.");
     }
 
+    // 4. Check allowed fields
+    const allowedFields = [
+        "customerName",
+        "billingEmail",
+        "planName",
+        "billingCycle",
+        "price",
+        "startDate"
+    ];
+
+    const fields = Object.keys(req.body);
+
+    if (
+        fields.length === 0 ||
+        fields.some((field) => !allowedFields.includes(field))
+    ) {
+        throw new ApiError(400, "Invalid or missing update fields.");
+    }
+
+    // 5. Prepare update data
+    const data = {};
+
+    if (customerName !== undefined) {
+        if (typeof customerName !== "string" || !customerName.trim()) {
+            throw new ApiError(400, "Customer name is required.");
+        }
+
+        data.customerName = customerName.trim();
+    }
+
+    if (billingEmail !== undefined) {
+        if (
+            typeof billingEmail !== "string" ||
+            !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(billingEmail.trim())
+        ) {
+            throw new ApiError(400, "Invalid billing email.");
+        }
+
+        data.billingEmail = billingEmail.trim().toLowerCase();
+    }
+
+    if (planName !== undefined) {
+        if (typeof planName !== "string" || !planName.trim()) {
+            throw new ApiError(400, "Plan name is required.");
+        }
+
+        data.planName = planName.trim();
+    }
+
+    if (billingCycle !== undefined) {
+        if (!["MONTHLY", "ANNUAL"].includes(billingCycle)) {
+            throw new ApiError(400, "Invalid billing cycle.");
+        }
+
+        data.billingCycle = billingCycle;
+    }
+
+    if (price !== undefined) {
+        if (
+            !["string", "number"].includes(typeof price) ||
+            !/^\d{1,10}(\.\d{1,2})?$/.test(String(price)) ||
+            Number(price) <= 0
+        ) {
+            throw new ApiError(
+                400,
+                "Price must be positive with up to 2 decimal places."
+            );
+        }
+
+        data.price = String(price);
+    }
+
+    if (startDate !== undefined) {
+        if (
+            typeof startDate !== "string" ||
+            !/^\d{4}-\d{2}-\d{2}$/.test(startDate)
+        ) {
+            throw new ApiError(400, "Start date must be YYYY-MM-DD.");
+        }
+
+        const parsedDate = new Date(`${startDate}T00:00:00.000Z`);
+
+        if (
+            Number.isNaN(parsedDate.getTime()) ||
+            parsedDate.toISOString().slice(0, 10) !== startDate
+        ) {
+            throw new ApiError(400, "Invalid start date.");
+        }
+
+        data.startDate = parsedDate;
+    }
+
+    // 6. Update subscription
     const updatedSubscription = await prisma.subscription.update({
         where: { id: subscriptionId },
-        data: {
-            ...(customerName !== undefined && { customerName: customerName.trim() }),
-            ...(billingEmail !== undefined && { billingEmail: billingEmail.trim().toLowerCase() }),
-            ...(planName !== undefined && { planName: planName.trim() }),
-            ...(billingCycle !== undefined && { billingCycle }),
-            ...(price !== undefined && { price: String(price) }),
-            ...(startDate !== undefined && { startDate: new Date(startDate) })
-        }
+        data
     });
 
     return res.status(200).json(
-        new ApiResponse(200, { subscription: updatedSubscription }, "Subscription updated successfully.")
+        new ApiResponse(
+            200,
+            { subscription: updatedSubscription },
+            "Subscription updated successfully."
+        )
     );
 });
 

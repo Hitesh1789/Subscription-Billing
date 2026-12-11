@@ -40,6 +40,7 @@ const subscription = {
   billingCycle: "MONTHLY",
   price: "125.00",
   archivedAt: null,
+  collaborators: [],
 };
 
 const makeInvoice = (status = "DRAFT") => ({
@@ -78,6 +79,7 @@ const prisma = {
     findMany: jest.fn(),
   },
   creditNote: {
+    aggregate: jest.fn(),
     create: jest.fn(),
     findMany: jest.fn(),
   },
@@ -124,6 +126,7 @@ beforeEach(() => {
   prisma.invoiceEvent.create.mockResolvedValue({ id: "test-event" });
   prisma.invoiceEvent.findMany.mockResolvedValue([]);
   prisma.creditNote.create.mockResolvedValue({ id: "test-credit-note" });
+  prisma.creditNote.aggregate.mockResolvedValue({ _sum: { amount: null } });
   prisma.creditNote.findMany.mockResolvedValue([]);
   prisma.$transaction.mockImplementation(async (operation) =>
     Array.isArray(operation)
@@ -450,23 +453,64 @@ describe("POST /api/v1/invoices/:invoiceId/notes", () => {
 });
 
 describe("GET /api/v1/invoices/:invoiceId/events", () => {
-  it("returns events and credit notes in chronological order", async () => {
-    prisma.invoiceEvent.findMany.mockResolvedValue([{ id: "event-1" }]);
-    prisma.creditNote.findMany.mockResolvedValue([{ id: "credit-1" }]);
+  it("returns the merged timeline in newest-first order", async () => {
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: "test-invoice",
+      subscription: {
+        ownerId: owner.id,
+        collaborators: [],
+      },
+    });
+    prisma.invoiceEvent.findMany.mockResolvedValue([
+      {
+        id: "event-1",
+        type: "NOTE",
+        note: "Invoice note",
+        actor: owner,
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      },
+    ]);
+    prisma.creditNote.findMany.mockResolvedValue([
+      {
+        id: "credit-1",
+        amount: "25.00",
+        reason: "Service adjustment",
+        createdBy: owner,
+        createdAt: new Date("2026-02-01T00:00:00.000Z"),
+      },
+    ]);
 
     const response = await api(owner, "get", "/api/v1/invoices/test-invoice/events")
       .expect(200);
 
-    expect(response.body.data).toEqual({
-      events: [{ id: "event-1" }],
-      creditNotes: [{ id: "credit-1" }],
+    expect(response.body.data).toMatchObject({
+      invoiceId: "test-invoice",
+      timeline: [
+        {
+          id: "credit-1",
+          type: "CREDIT_NOTE",
+          amount: "25.00",
+          reason: "Service adjustment",
+        },
+        {
+          id: "event-1",
+          type: "NOTE",
+          note: "Invoice note",
+          actor: owner,
+        },
+      ],
     });
-    expect(prisma.invoiceEvent.findMany).toHaveBeenCalledWith(
-      expect.objectContaining({ orderBy: { createdAt: "asc" } })
-    );
   });
 
   it("denies an unrelated account manager", async () => {
+    prisma.invoice.findUnique.mockResolvedValue({
+      id: "test-invoice",
+      subscription: {
+        ownerId: owner.id,
+        collaborators: [],
+      },
+    });
+
     await api(otherManager, "get", "/api/v1/invoices/test-invoice/events")
       .expect(403);
   });

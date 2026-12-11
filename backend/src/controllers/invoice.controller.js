@@ -100,6 +100,13 @@ const createInvoice = asyncHandler(async (req, res) => {
         throw new ApiError(404, "Subscription not found.");
     }
 
+    if (subscription.archivedAt) {
+        throw new ApiError(
+            400,
+            "Cannot create invoices for an archived subscription."
+        );
+    }
+
     // 5. Check user permission
     const isAdmin = req.user.role === "BILLING_ADMIN";
     const isOwner = subscription.ownerId === req.user.id;
