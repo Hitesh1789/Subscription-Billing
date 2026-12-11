@@ -4,6 +4,7 @@ import cookieParser from "cookie-parser";
 
 import authRouter from "./routes/auth.routes.js";
 import subscriptionRouter from "./routes/subscription.routes.js";
+import invoiceRouter from "./routes/invoice.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
@@ -30,7 +31,8 @@ app.get("/api/v1/health", (req, res) => {
 // Routes
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/subscriptions", subscriptionRouter);
-// Error middleware
+app.use("/api/v1/invoices", invoiceRouter);
+// Error middleware 
 app.use(errorHandler);
 
 export default app;
