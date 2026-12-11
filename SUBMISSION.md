@@ -1,52 +1,73 @@
 # Submission
 
-Fill this in and commit it. This is the first file we open.
-
 ## Links
 
 - **GitHub repository:** https://github.com/Hitesh1789/Subscription-Billing
-- **Live application:** <deployed URL>
+- **Live application:** https://subscription-billing-sigma.vercel.app/login
+- **Backend API:** https://subscription-billing-cov6.onrender.com/api/v1/healt
 
 ## Notes for the reviewer
 
-<Anything we should know before opening the link — e.g. your host sleeps when idle and the first
-request can take up to a minute.>
+This project was developed using React, Node.js, Express, Prisma and PostgreSQL.
+
+The application has two roles: Billing Admin and Account Manager. Role permissions are enforced on the backend.
+
+The backend test suite currently has 112 passing tests across three test suites.
+
+The backend is being deployed on Render, with Supabase as the PostgreSQL database. Live URLs will be added after deployment is verified.
 
 ## Demo credentials
 
+Please update these credentials after creating and testing the demo accounts in the deployed application.
+
 | Role | Email | Password |
-|------|-------|----------|
-| <role 1> | | |
-| <role 2> | | |
+|---|---|---|
+| Billing Admin | ram@example.com | Ram@123 |
+| Account Manager | manager2@test.com | 123456 |
 
 ## Stack
 
 | Layer | What you used | Why |
-|-------|---------------|-----|
-| Frontend | | |
-| Backend | | |
-| Database | | |
-| Hosting | | |
+|---|---|---|
+| Frontend | React, Vite, Tailwind CSS, shadcn/ui | To build a responsive and reusable user interface. |
+| Backend | Node.js and Express.js | To build REST APIs and handle business logic. |
+| Database | PostgreSQL with Prisma ORM | To store relational billing data and manage database queries. |
+| Authentication | JWT and bcryptjs | To authenticate users and protect passwords. |
+| State Management | Redux Toolkit | To manage frontend authentication state. |
+| Testing | Jest and Supertest | To test backend functionality and API behaviour. |
+| Hosting | Render and Supabase planned | To host the backend and managed PostgreSQL database. |
 
-## Goal checklist
-
-Mark each honestly. Partial is fine — say what is partial.
+## Goal Checklist
 
 | # | Goal | Status | Notes |
-|---|------|--------|-------|
-| 1 | | Done / Partial / Not done | |
-| 2 | | | |
-| 3 | | | |
-| 4 | | | |
-| 5 | | | |
-| 6 | | | |
-| 7 | | | |
-| 8 | | | |
-| 9 | | | |
-| 10 | | | |
+|---|---|---|---|
+| 1 | Accounts and roles | Done | Authentication and backend role-based access control. |
+| 2 | Subscriptions | Done | Create, edit, archive and restore subscriptions. |
+| 3 | Invoices | Done | Invoice creation, editing and subscription association. |
+| 4 | Invoice lifecycle | Done | Draft, Issued, Paid, Void and credit notes with validation. |
+| 5 | Collaborators | Done | Add and manage subscription collaborators. |
+| 6 | Finding invoices | Done | Server-side search, filters, sorting and pagination. |
+| 7 | Bulk invoice generation | Done | Generated, skipped and failed report, plus CSV export. |
+| 8 | Dashboard | Done | Billing statistics, status and plan breakdown, weekly revenue. |
+| 9 | Invoice history | Done | Invoice events, notes, status changes and credit notes. |
+| 10 | Overdue alerts | Done | Alert list, navigation count and admin dismissal. |
 
 ## How much time did you actually spend?
 
+Add the actual time spent on planning, backend development, frontend development, debugging, testing and deployment.
+
 ## What would you do next, with another 12 hours?
 
+I would focus on improving the application's reliability and user experience.
+
+- Add email notifications for upcoming and overdue invoices.
+- Add more integration tests using a real PostgreSQL test database.
+- Improve error handling and form validation.
+- Add better reporting and filtering options.
+- Complete deployment verification and test both roles using the live application.
+
 ## What are you least happy with in this codebase, and why?
+
+The main area I would like to improve is integration testing with a real PostgreSQL database. The current backend tests use mocked Prisma operations, which are useful for checking business logic but do not cover every real database interaction.
+
+I would also like to improve the deployment process and add more automated checks before releasing changes.

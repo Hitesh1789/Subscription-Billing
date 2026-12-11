@@ -1,36 +1,33 @@
 # Decisions
 
-Log the decisions that actually shaped this codebase — the ones where a real alternative existed and
-you picked one. At least five entries. For each: what you chose, what you rejected, and why. At least
-one entry must be a decision you later reversed — say what changed your mind. It can be any entry
-below, not necessarily the last one; add a **Later reversed:** line to whichever one it is.
+## Decision 1 – Using cookies for JWT authentication
 
-## Decision 1
+- **Chose:** Storing the JWT in an HTTP-only cookie and using Axios with `withCredentials: true`.
+- **Rejected:** Keeping the token in localStorage and manually attaching it to every request.
+- **Why:** I wanted the browser to send the authentication cookie automatically with API requests. It also avoids exposing the token directly to JavaScript.
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+## Decision 2 – Keeping the backend code separated
 
-## Decision 2
+- **Chose:** Separate routes, controllers, middleware, services and utility files.
+- **Rejected:** Writing API routes and database queries together in one large file.
+- **Why:** As the project grew, keeping everything together would make it difficult to find and update code. Separating responsibilities made debugging easier and helped me reuse common functions.
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+## Decision 3 – Using a reusable Axios instance
 
-## Decision 3
+- **Chose:** Creating one Axios client with a common API base URL and credentials configuration.
+- **Rejected:** Using separate Axios configurations in every page.
+- **Why:** I was making API requests from multiple frontend pages. Having one shared instance meant I could configure the backend URL and cookie handling in one place.
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+## Decision 4 – Preventing duplicate invoices during bulk generation
 
-## Decision 4
+- **Chose:** Checking whether an invoice already exists for a subscription and billing period before generating another one.
+- **Rejected:** Generating an invoice for every active subscription without checking existing records.
+- **Why:** During testing, I ran bulk generation twice. The second run correctly skipped invoices that had already been created. This helped prevent duplicate billing.
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+## Decision 5 – Using polling for the overdue alert badge
 
-## Decision 5
+- **Chose:** Checking the overdue alert count periodically from the navigation component.
+- **Rejected:** Fetching the count only when the navigation first loads.
+- **Why:** I noticed that dismissing an alert could leave the navigation badge showing an old count. I changed it to check periodically so the badge updates without requiring a page refresh.
 
-- **Chose:**
-- **Rejected:**
-- **Why:**
+- **Later reversed:** Initially, I relied on loading the navigation once to get the alert count. After testing, I changed that approach to periodic fetching because the count needed to stay updated while the application was open.
