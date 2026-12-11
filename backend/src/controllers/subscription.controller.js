@@ -409,4 +409,28 @@ const removeCollaborator = asyncHandler(async (req, res) => {
     );
 });
 
-export { createSubscription, getSubscriptions, updateSubscription, archiveSubscription, restoreSubscription, addCollaborator, removeCollaborator };
+const getAccountManagers = asyncHandler(async (req, res) => {
+    const accountManagers = await prisma.user.findMany({
+        where: {
+            role: "ACCOUNT_MANAGER"
+        },
+        select: {
+            id: true,
+            name: true,
+            email: true
+        },
+        orderBy: {
+            name: "asc"
+        }
+    });
+
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            { accountManagers },
+            "Account managers fetched successfully."
+        )
+    );
+});
+
+export { createSubscription, getSubscriptions, updateSubscription, archiveSubscription, restoreSubscription, addCollaborator, removeCollaborator ,getAccountManagers};

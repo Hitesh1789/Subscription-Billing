@@ -6,7 +6,8 @@ import {
     archiveSubscription,
     restoreSubscription,
     addCollaborator,
-    removeCollaborator
+    removeCollaborator,
+    getAccountManagers
 } from "../controllers/subscription.controller.js";
 
 import { verifyJWT } from "../middlewares/auth.middleware.js";
@@ -16,6 +17,8 @@ const router = Router();
 
 // All routes require login
 router.use(verifyJWT);
+
+router.get("/account-managers", getAccountManagers);
 
 // Subscription routes
 router.route("/").post(createSubscription).get(getSubscriptions);

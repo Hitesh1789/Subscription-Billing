@@ -14,6 +14,7 @@ import PublicRoute from "@/components/PublicRoute";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import Dashboard from "@/pages/Dashboard";
+import Subscriptions from "@/pages/Subscriptions";
 
 function App() {
     const dispatch = useDispatch();
@@ -41,6 +42,7 @@ function App() {
 
             <Route element={<Protected />}>
                 <Route path="/dashboard" element={<Dashboard />} />
+                <Route path="/subscriptions" element={<Subscriptions />} />
             </Route>
 
             <Route path="/" element={<Navigate to="/dashboard" replace />} />
