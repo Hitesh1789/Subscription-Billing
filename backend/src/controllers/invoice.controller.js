@@ -694,37 +694,124 @@ const addInvoiceNote = asyncHandler(async (req, res) => {
 
 
 const getInvoiceEvents = asyncHandler(async (req, res) => {
-    const invoice = await getInvoiceForUser(
-        req.params.invoiceId,
-        req.user
-    );
+    const { invoiceId } = req.params;
 
-    const [events, creditNotes] = await prisma.$transaction([
+    // 1. Find invoice and check who can access its subscription
+    const invoice = await prisma.invoice.findUnique({
+        where: {
+            id: invoiceId
+        },
+        select: {
+            id: true,
+            subscription: {
+                select: {
+                    ownerId: true,
+                    collaborators: {
+                        select: {
+                            userId: true
+                        }
+                    }
+                }
+            }
+        }
+    });
+
+    if (!invoice) {
+        throw new ApiError(404, "Invoice not found");
+    }
+
+    // 2. Check user permission
+    const isAdmin = req.user.role === "BILLING_ADMIN";
+
+    const isOwner =
+        invoice.subscription.ownerId === req.user.id;
+
+    const isCollaborator =
+        invoice.subscription.collaborators.some(
+            (collaborator) => collaborator.userId === req.user.id
+        );
+
+    if (!isAdmin && !isOwner && !isCollaborator) {
+        throw new ApiError(403, "You are not allowed to view this invoice");
+    }
+
+    // 3. Get invoice events and credit notes
+    const [events, creditNotes] = await Promise.all([
         prisma.invoiceEvent.findMany({
-            where: { invoiceId: invoice.id },
+            where: {
+                invoiceId
+            },
             include: {
                 actor: {
-                    select: { id: true, name: true, email: true }
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
                 }
-            },
-            orderBy: { createdAt: "asc" }
+            }
         }),
+
         prisma.creditNote.findMany({
-            where: { invoiceId: invoice.id },
+            where: {
+                invoiceId
+            },
             include: {
                 createdBy: {
-                    select: { id: true, name: true, email: true }
+                    select: {
+                        id: true,
+                        name: true,
+                        email: true
+                    }
                 }
-            },
-            orderBy: { createdAt: "asc" }
+            }
         })
     ]);
 
+    // 4. Convert events into timeline items
+    const eventTimeline = events
+        .filter((event) => event.type !== "CREDIT_NOTE")
+        .map((event) => ({
+            id: event.id,
+            type: event.type,
+            fromStatus: event.fromStatus,
+            toStatus: event.toStatus,
+            note: event.note,
+            data: event.data,
+            actor: event.actor,
+            createdAt: event.createdAt
+        }));
+
+    // 5. Convert credit notes into timeline items
+    const creditNoteTimeline = creditNotes.map((creditNote) => ({
+        id: creditNote.id,
+        type: "CREDIT_NOTE",
+        amount: creditNote.amount,
+        reason: creditNote.reason,
+        actor: creditNote.createdBy,
+        createdAt: creditNote.createdAt
+    }));
+
+    // 6. Combine both and sort newest first
+    const timeline = [
+        ...eventTimeline,
+        ...creditNoteTimeline
+    ].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+    );
+
+    // 7. Send response
     return res.status(200).json(
-        new ApiResponse(200, { events, creditNotes }, "Invoice timeline fetched.")
+        new ApiResponse(
+            200,
+            {
+                invoiceId,
+                timeline
+            },
+            "Invoice timeline fetched successfully"
+        )
     );
 });
-
 
 const getSubscriptionInvoices = asyncHandler(async (req, res) => {
     const subscription = await prisma.subscription.findUnique({

@@ -45,10 +45,10 @@ const getDashboardStats = asyncHandler(async (req, res) => {
     ));
 
     // 1. Invoices issued this month
+    // Includes invoices that have already been paid.
     const issuedThisMonth = await prisma.invoice.count({
         where: {
             ...accessFilter,
-            status: "ISSUED",
             issuedAt: {
                 gte: startOfMonth,
                 lt: startOfNextMonth
@@ -142,7 +142,9 @@ const getDashboardStats = asyncHandler(async (req, res) => {
             status: "PAID",
             paidAt: {
                 gte: startOfEightWeeks,
-                lt: new Date(startOfCurrentWeek.getTime() + 7 * 86400000)
+                lt: new Date(
+                    startOfCurrentWeek.getTime() + 7 * 86400000
+                )
             }
         },
         select: {
@@ -163,6 +165,7 @@ const getDashboardStats = asyncHandler(async (req, res) => {
 
     weeklyInvoices.forEach((invoice) => {
         const invoiceDate = new Date(invoice.paidAt);
+
         const difference = Math.floor(
             (invoiceDate - startOfEightWeeks) / (7 * 86400000)
         );
@@ -179,6 +182,7 @@ const getDashboardStats = asyncHandler(async (req, res) => {
         revenue: (week.revenueCents / 100).toFixed(2)
     }));
 
+    // 8. Send dashboard response
     return res.status(200).json(
         new ApiResponse(
             200,
@@ -197,5 +201,6 @@ const getDashboardStats = asyncHandler(async (req, res) => {
         )
     );
 });
+
 
 export { getDashboardStats };
