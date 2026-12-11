@@ -54,7 +54,22 @@ Please update these credentials after creating and testing the demo accounts in 
 
 ## How much time did you actually spend?
 
-Add the actual time spent on planning, backend development, frontend development, debugging, testing and deployment.
+## How much time did you actually spend?
+
+I spent approximately **13 hours** completing the project.
+
+| Activity                      |   Time spent |
+| ----------------------------- | -----------: |
+| Planning and database schema  |      2 hours |
+| Backend development           |      4 hours |
+| Frontend development          |      3 hours |
+| Debugging and API integration |      2 hours |
+| Testing and fixing issues     |       1 hour |
+| Deployment and hosting setup  |       1 hour |
+| **Total**                     | **13 hours** |
+
+Most of my time went into backend and frontend development. I also spent time fixing integration issues, testing the main features and configuring deployment.
+
 
 ## What would you do next, with another 12 hours?
 
@@ -64,10 +79,8 @@ I would focus on improving the application's reliability and user experience.
 - Add more integration tests using a real PostgreSQL test database.
 - Improve error handling and form validation.
 - Add better reporting and filtering options.
-- Complete deployment verification and test both roles using the live application.
 
 ## What are you least happy with in this codebase, and why?
-
 The main area I would like to improve is integration testing with a real PostgreSQL database. The current backend tests use mocked Prisma operations, which are useful for checking business logic but do not cover every real database interaction.
 
 I would also like to improve the deployment process and add more automated checks before releasing changes.
