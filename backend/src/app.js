@@ -3,9 +3,11 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 
 import authRouter from "./routes/auth.routes.js";
+import subscriptionRouter from "./routes/subscription.routes.js";
 import { errorHandler } from "./middlewares/error.middleware.js";
 
 const app = express();
+
 
 // CORS configuration
 app.use(cors({
@@ -27,7 +29,7 @@ app.get("/api/v1/health", (req, res) => {
 
 // Routes
 app.use("/api/v1/auth", authRouter);
-
+app.use("/api/v1/subscriptions", subscriptionRouter);
 // Error middleware
 app.use(errorHandler);
 
