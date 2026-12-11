@@ -128,4 +128,29 @@ const loginUser = asyncHandler(async (req, res) => {
         );
 });
 
-export { registerUser, loginUser };
+
+const getCurrentUser = asyncHandler(async (req, res) => {
+    return res.status(200).json(
+        new ApiResponse(
+            200,
+            { user: req.user },
+            "Current user fetched successfully."
+        )
+    );
+});
+
+const logoutUser = asyncHandler(async (req, res) => {
+    return res
+        .status(200)
+        .clearCookie("accessToken", cookieOptions)
+        .json(
+            new ApiResponse(
+                200,
+                {},
+                "Logged out successfully."
+            )
+        );
+});
+
+
+export { registerUser, loginUser, logoutUser,getCurrentUser};
